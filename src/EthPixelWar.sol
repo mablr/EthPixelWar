@@ -36,8 +36,8 @@ contract EthPixelWar is Ownable {
     mapping(address => uint256) public pendingWithdrawals;
     /// @notice Maps pixel IDs to the timestamp of their last bid (for cooldown enforcement)
     mapping(uint16 => uint256) public lastBidTime;
-    /// @notice Minimum time between consecutive bids on the same pixel
-    uint256 public constant BID_COOLDOWN = 1 minutes;
+    /// @notice Minimum time between consecutive bids on the same pixel (in seconds)
+    uint256 public immutable bidCooldownDuration;
 
     /// @notice Emitted when a user places a bid on a pixel
     /// @param pixelId The ID of the pixel that was bid on
@@ -64,12 +64,16 @@ contract EthPixelWar is Ownable {
     /// @param _dimX Width of the pixel canvas (must be 1-255)
     /// @param _dimY Height of the pixel canvas (must be 1-255)
     /// @param _liteMode Whether to use lite mode (off-chain colors)
+    /// @param _bidCooldown Cooldown duration in seconds between consecutive bids on same pixel (0 = disabled)
     /// @param _initialOwner Address of the contract owner
-    constructor(uint16 _dimX, uint16 _dimY, bool _liteMode, address _initialOwner) Ownable(_initialOwner) {
+    constructor(uint16 _dimX, uint16 _dimY, bool _liteMode, uint256 _bidCooldown, address _initialOwner)
+        Ownable(_initialOwner)
+    {
         require(_dimX > 0 && _dimX <= 255 && _dimY > 0 && _dimY <= 255, "Grid dimensions must be between 1 and 255");
         liteMode = _liteMode;
         dimX = _dimX;
         dimY = _dimY;
+        bidCooldownDuration = _bidCooldown;
         pixelWarIsActive = true;
     }
 
@@ -94,7 +98,9 @@ contract EthPixelWar is Ownable {
     }
 
     modifier bidCooldown(uint16 pixelId) {
-        require(block.timestamp >= lastBidTime[pixelId] + BID_COOLDOWN, "Bid cooldown in effect");
+        if (bidCooldownDuration > 0 && lastBidTime[pixelId] > 0) {
+            require(block.timestamp >= lastBidTime[pixelId] + bidCooldownDuration, "Bid cooldown in effect");
+        }
         _;
     }
 
