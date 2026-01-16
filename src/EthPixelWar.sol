@@ -95,12 +95,4 @@ contract EthPixelWar is Ownable {
 
         emit PixelWarEnded();
     }
-
-    function getGrid() public view returns (Pixel[] memory) {
-        Pixel[] memory pixels = new Pixel[](dimX * dimY);
-        for (uint16 pixelId = 0; pixelId < dimX * dimY; pixelId++) {
-            pixels[pixelId] = grid[pixelId];
-        }
-        return pixels;
-    }
 }
