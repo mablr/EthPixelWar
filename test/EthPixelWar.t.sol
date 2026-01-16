@@ -6,6 +6,7 @@ import {EthPixelWar, Pixel} from "../src/EthPixelWar.sol";
 
 contract EthPixelWarTest is Test {
     EthPixelWar public epw;
+    EthPixelWar public epwWithCooldown;
 
     address alice;
     address bob;
@@ -13,7 +14,10 @@ contract EthPixelWarTest is Test {
     function setUp() public {
         alice = address(0x123);
         bob = address(0x456);
-        epw = new EthPixelWar(3, 4, false, alice);
+        // Deploy with 0 cooldown for testing (allows immediate consecutive bids)
+        epw = new EthPixelWar(3, 4, false, 0, alice);
+        // Deploy with 1 minute cooldown for cooldown testing
+        epwWithCooldown = new EthPixelWar(3, 4, false, 1 minutes, alice);
 
         // Label the addresses for easier readability in logs
         vm.label(alice, "Alice");
@@ -161,5 +165,62 @@ contract EthPixelWarTest is Test {
         assertEq(red, 255);
         assertEq(green, 0);
         assertEq(blue, 0);
+    }
+
+    function test_bidCooldown_Blocks_Consecutive_Bids() public {
+        // Use the contract with cooldown enabled
+        vm.startPrank(alice);
+        // Alice places first bid on pixel 1
+        epwWithCooldown.bid{value: 1 ether}(1);
+
+        // Alice attempts immediate second bid on same pixel - should fail due to cooldown
+        vm.expectRevert("Bid cooldown in effect");
+        epwWithCooldown.bid{value: 2 ether}(1);
+
+        vm.stopPrank();
+    }
+
+    function test_bidCooldown_Allows_After_Cooldown_Period() public {
+        // Use the contract with cooldown enabled
+        vm.startPrank(alice);
+        // Alice places first bid on pixel 1
+        epwWithCooldown.bid{value: 1 ether}(1);
+        vm.stopPrank();
+
+        // Bob attempts immediate second bid on same pixel - should fail due to cooldown
+        vm.startPrank(bob);
+        vm.expectRevert("Bid cooldown in effect");
+        epwWithCooldown.bid{value: 2 ether}(1);
+
+        // Fast forward time by 1 minute (cooldown duration)
+        vm.warp(block.timestamp + 1 minutes);
+
+        // Now Bob's second bid should succeed
+        epwWithCooldown.bid{value: 2 ether}(1);
+
+        // Verify Bob now owns the pixel with the new bid amount
+        (address owner, uint256 highestBid,,,) = epwWithCooldown.grid(1);
+        assertEq(owner, bob);
+        assertEq(highestBid, 2 ether);
+
+        vm.stopPrank();
+    }
+
+    function test_bidCooldown_Different_Pixels_No_Cooldown() public {
+        // Use the contract with cooldown enabled
+        vm.startPrank(alice);
+        // Alice places bid on pixel 1
+        epwWithCooldown.bid{value: 1 ether}(1);
+
+        // Alice places bid on pixel 2 immediately - should succeed (different pixel)
+        epwWithCooldown.bid{value: 1 ether}(2);
+
+        // Verify both pixels are owned by Alice
+        (address owner1,,,,) = epwWithCooldown.grid(1);
+        (address owner2,,,,) = epwWithCooldown.grid(2);
+        assertEq(owner1, alice);
+        assertEq(owner2, alice);
+
+        vm.stopPrank();
     }
 }

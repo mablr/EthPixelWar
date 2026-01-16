@@ -9,10 +9,11 @@ contract DeployEthPixelWarLite is Script {
     uint16 public dimX = 10;
     uint16 public dimY = 10;
     bool public liteMode = true;
+    uint256 public bidCooldown = 1 minutes;
 
     function run() external returns (EthPixelWar) {
         vm.startBroadcast();
-        EthPixelWar ethPixelWar = new EthPixelWar(dimX, dimY, liteMode, msg.sender);
+        EthPixelWar ethPixelWar = new EthPixelWar(dimX, dimY, liteMode, bidCooldown, msg.sender);
         vm.stopBroadcast();
         console.log("Deployed EthPixelWar (lite) contract at:", address(ethPixelWar));
         return ethPixelWar;
