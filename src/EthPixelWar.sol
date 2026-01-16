@@ -24,6 +24,7 @@ contract EthPixelWar is Ownable {
     event PixelBid(uint16 pixelId, address bidder, uint256 bidAmount);
     event ColorUpdated(uint16 pixelId, uint8 r, uint8 g, uint8 b);
     event PixelWarEnded();
+    event Withdrawal(address indexed user, uint256 amount);
 
     constructor(uint16 _dimX, uint16 _dimY, bool _liteMode, address _initialOwner) Ownable(_initialOwner) {
         require(_dimX > 0 && _dimX <= 255 && _dimY > 0 && _dimY <= 255, "Grid dimensions must be between 1 and 255");
@@ -84,6 +85,7 @@ contract EthPixelWar is Ownable {
         pendingWithdrawals[msg.sender] = 0;
         (bool success,) = payable(msg.sender).call{value: amount}("");
         require(success, "Withdrawal failed");
+        emit Withdrawal(msg.sender, amount);
     }
 
     function updateColor(uint16 pixelId, uint8 red, uint8 green, uint8 blue)
