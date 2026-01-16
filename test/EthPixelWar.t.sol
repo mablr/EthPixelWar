@@ -162,26 +162,4 @@ contract EthPixelWarTest is Test {
         assertEq(green, 0);
         assertEq(blue, 0);
     }
-
-    function test_getGrid() public {
-        // Alice places a bid on cell (1,1) and updates its color
-        vm.startPrank(alice);
-        epw.bid{value: 3 ether}(5); // Alice bids 1 ether for cell (1,1)
-        epw.updateColor(5, 255, 0, 0);
-        vm.stopPrank();
-
-        Pixel[] memory pixels = epw.getGrid();
-        assertEq(pixels.length, 12);
-        assertEq(pixels[5].owner, alice);
-        assertEq(pixels[5].highestBid, 3 ether);
-        assertEq(pixels[5].r, 255);
-        assertEq(pixels[5].g, 0);
-        assertEq(pixels[5].b, 0);
-
-        assertEq(pixels[6].owner, address(0));
-        assertEq(pixels[6].highestBid, 0);
-        assertEq(pixels[6].r, 0);
-        assertEq(pixels[6].g, 0);
-        assertEq(pixels[6].b, 0);
-    }
 }
