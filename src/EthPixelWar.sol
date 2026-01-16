@@ -67,6 +67,7 @@ contract EthPixelWar is Ownable {
         bidCooldown(pixelId)
     {
         Pixel storage pixel = grid[pixelId];
+        require(msg.sender != pixel.owner, "Cannot bid on your own pixel");
         if (pixel.owner != address(0)) {
             pendingWithdrawals[pixel.owner] += pixel.highestBid;
         }
