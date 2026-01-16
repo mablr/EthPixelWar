@@ -66,7 +66,8 @@ contract EthPixelWar is Ownable {
         uint256 amount = pendingWithdrawals[msg.sender];
         require(amount > 0, "No funds to withdraw");
         pendingWithdrawals[msg.sender] = 0;
-        payable(msg.sender).transfer(amount);
+        (bool success, ) = payable(msg.sender).call{value: amount}("");
+        require(success, "Withdrawal failed");
     }
 
     function updateColor(uint16 pixelId, uint8 red, uint8 green, uint8 blue)
